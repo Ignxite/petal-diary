@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petal Diary 🌸</title>
+<meta name="description" content="A cute little daily journal and to-do list that saves to your own private GitHub repository.">
+<meta name="theme-color" content="#e9e1fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petal Diary">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌸%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --lav:#c8b6f2; --lav-d:#8f74d6; --lav-s:#efe8ff;
+    --sky:#bfe1f7; --sky-d:#5fa8d8; --sky-s:#e8f5fd;
+    --sun:#ffe99a; --sun-d:#e0b43a; --sun-s:#fff8d9;
+    --rose:#f7c6dc; --rose-d:#e07fae;
+    --ink:#4a4062; --muted:#8a82a0; --card:rgba(255,255,255,.78); --line:rgba(143,116,214,.18);
+    --r:22px; --shadow:0 8px 30px rgba(143,116,214,.14),0 2px 6px rgba(143,116,214,.08);
+    --script:"Dancing Script",cursive; --hand:"Caveat",cursive; --body:"Quicksand",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font:16px/1.55 var(--body);color:var(--ink);font-weight:500;
+    background:
+      radial-gradient(1200px 600px at 110% -10%, #fff6c9 0%, transparent 55%),
+      radial-gradient(900px 700px at -20% 30%, #dcd0fb 0%, transparent 60%),
+      radial-gradient(900px 700px at 120% 90%, #cfe8fb 0%, transparent 60%),
+      linear-gradient(180deg,#f6f1ff 0%,#eef7ff 55%,#fffbe9 100%);
+    background-attachment:fixed}
+  button,input,textarea{font:inherit;color:inherit}
+  /* watercolour flowers */
+  .bloom{position:fixed;pointer-events:none;z-index:0;opacity:.9}
+  .bloom.tr{top:-40px;right:-50px;width:230px;transform:rotate(18deg)}
+  .bloom.bl{bottom:40px;left:-70px;width:250px;transform:rotate(-25deg)}
+  .bloom.ml{top:38%;right:-60px;width:150px;transform:rotate(60deg);opacity:.6}
+  .app{position:relative;z-index:1;max-width:620px;margin:0 auto;min-height:100vh;
+    padding:calc(env(safe-area-inset-top) + 8px) 18px calc(100px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 4px}
+  .brand{font-family:var(--script);font-size:30px;font-weight:700;color:var(--lav-d);letter-spacing:.3px}
+  .brand small{font-size:22px}
+  .chip{font-size:12.5px;padding:6px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+    color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:#cfc8de}
+  .chip.ok .dot{background:#7fd1a8}.chip.busy .dot{background:var(--sun-d);animation:pulse 1s infinite}.chip.err .dot{background:#ef8a8a}
+  @keyframes pulse{50%{opacity:.3}}
+  .hello{font-family:var(--script);font-size:34px;line-height:1.15;margin:14px 0 2px;color:var(--ink)}
+  .date{font-family:var(--hand);font-size:22px;color:var(--muted);margin:0 0 14px}
+  .card{background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:var(--r);box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+  .hide{display:none!important}
+
+  /* check-in wizard */
+  .dots{display:flex;gap:7px;justify-content:center;margin:2px 0 14px}
+  .dots i{width:8px;height:8px;border-radius:99px;background:#ddd3f5;transition:.3s}
+  .dots i.on{width:24px;background:linear-gradient(90deg,var(--lav),var(--sky))}
+  .q{padding:26px 22px 22px;position:relative;overflow:hidden;min-height:330px;display:flex;flex-direction:column}
+  .q .tag{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--lav-d);background:var(--lav-s);padding:4px 11px;border-radius:99px;margin-bottom:10px}
+  .q h2{font-family:var(--script);font-size:33px;line-height:1.15;margin:0 0 6px;font-weight:700}
+  .q p.sub{margin:0 0 18px;color:var(--muted);font-size:15px}
+  .stars{display:flex;justify-content:center;gap:6px;margin:10px 0 6px}
+  .stars button{border:0;background:none;cursor:pointer;font-size:44px;line-height:1;padding:4px;filter:grayscale(1) opacity(.35);transition:transform .2s,filter .2s}
+  .stars button.on{filter:none}
+  .stars button:active{transform:scale(1.25) rotate(-8deg)}
+  .starlabel{text-align:center;font-family:var(--hand);font-size:27px;color:var(--lav-d);min-height:38px}
+  .weather{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .weather button{border:2px solid transparent;background:rgba(255,255,255,.75);border-radius:18px;padding:12px 4px 8px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--muted);transition:.2s}
+  .weather button span{font-size:32px;line-height:1.1}
+  .weather button.on{border-color:var(--sky-d);background:var(--sky-s);color:var(--ink);transform:translateY(-2px)}
+  textarea.write{width:100%;flex:1;min-height:170px;border:0;outline:none;resize:none;background:
+    repeating-linear-gradient(transparent 0 33px, rgba(143,116,214,.16) 33px 34px);line-height:34px;
+    font-family:var(--hand);font-size:24px;padding:0 4px;color:var(--ink)}
+  textarea.write::placeholder{color:#b8afcf}
+  .stickergrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .stickergrid button{border:0;background:rgba(255,255,255,.7);border-radius:16px;font-size:30px;padding:8px 0;cursor:pointer;transition:.15s}
+  .stickergrid button.on{background:var(--sun-s);box-shadow:inset 0 0 0 2px var(--sun-d);transform:rotate(-6deg) scale(1.06)}
+  .nav{display:flex;gap:10px;margin-top:16px}
+  .btn{border:0;border-radius:999px;padding:13px 22px;font-weight:700;cursor:pointer;
+    background:linear-gradient(135deg,#b9a2f0,#8fc6ef);color:#fff;box-shadow:0 6px 16px rgba(143,116,214,.3);white-space:nowrap}
+  .btn.soft{background:rgba(255,255,255,.85);color:var(--lav-d);box-shadow:none;border:1px solid var(--line)}
+  .btn.warn{background:rgba(255,255,255,.85);color:#d0607a;box-shadow:none;border:1px solid var(--line)}
+  .btn.grow{flex:1}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5}
+  .skip{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;margin-top:8px;align-self:center;text-decoration:underline;text-underline-offset:3px}
+
+  /* summary / entry card */
+  .entry{padding:20px 20px 18px;position:relative;overflow:hidden}
+  .entry .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .entry .d{font-family:var(--script);font-size:26px;font-weight:700;line-height:1.1}
+  .entry .wk{font-family:var(--hand);font-size:19px;color:var(--muted)}
+  .entry .w{font-size:34px;line-height:1}
+  .entry .s{font-size:18px;letter-spacing:1px;margin:6px 0 8px}
+  .entry .lbl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--lav-d);margin-top:10px}
+  .entry .txt{font-family:var(--hand);font-size:22px;line-height:1.3;white-space:pre-wrap;word-wrap:break-word}
+  .entry.mini .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .stk{position:absolute;font-size:30px;filter:drop-shadow(0 0 0 #fff) drop-shadow(1px 1px 0 #fff) drop-shadow(-1px -1px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.12));pointer-events:none}
+  .tape{position:absolute;top:-8px;left:50%;width:90px;height:24px;transform:translateX(-50%) rotate(-3deg);
+    background:repeating-linear-gradient(45deg,rgba(255,233,154,.85) 0 8px,rgba(255,243,200,.85) 8px 16px);border-radius:3px;opacity:.9}
+  .list{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+  .list .entry{cursor:pointer}
+  .streak{display:flex;gap:10px;margin:0 0 16px}
+  .streak .card{flex:1;padding:12px 14px;text-align:center}
+  .streak b{display:block;font-family:var(--script);font-size:28px;color:var(--lav-d);line-height:1.1}
+  .streak span{font-size:13px;color:var(--muted)}
+  .empty{text-align:center;color:var(--muted);padding:34px 16px}
+  .empty .e{font-size:44px}
+  .empty b{display:block;font-family:var(--script);font-size:28px;color:var(--ink);margin:6px 0 4px}
+  h1.pg{font-family:var(--script);font-size:38px;margin:14px 0 12px;font-weight:700}
+
+  /* monthly report */
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
+  .mhead b{font-family:var(--script);font-size:30px;font-weight:700}
+  .mhead button{border:0;background:var(--lav-s);color:var(--lav-d);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;font-weight:700}
+  .mhead button:disabled{opacity:.35}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:8px 14px 16px}
+  .cal .wd{text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+  .cal .day{aspect-ratio:1/1.15;border-radius:14px;background:rgba(255,255,255,.6);border:1px dashed #e2dbf3;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0 5px;font-size:12px;font-weight:700;color:#b5acc9;cursor:default}
+  .cal .day .wi{font-size:17px;line-height:1}
+  .cal .day.has{border:0;cursor:pointer;color:#6b3a57;box-shadow:0 2px 6px rgba(224,86,154,.15)}
+  .cal .day.s5{background:#e0569a;color:#fff}.cal .day.s4{background:#ec86b5;color:#fff}.cal .day.s3{background:#f5b3d1}
+  .cal .day.s2{background:#fad3e4}.cal .day.s1{background:#fde9f1}.cal .day.s0{background:#fff;border:1.5px solid #f5b3d1}
+  .cal .day.today{outline:2px solid var(--lav-d);outline-offset:1px}
+  .legend{display:flex;justify-content:center;gap:5px;align-items:center;font-size:12px;color:var(--muted);padding:0 14px 14px;flex-wrap:wrap}
+  .legend i{width:18px;height:18px;border-radius:6px;display:inline-block}
+  .msec{padding:16px 18px;margin-top:14px}
+  .msec h3{font-family:var(--script);font-size:25px;margin:0 0 10px;font-weight:700}
+  .bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:14px}
+  .bar .l{width:92px;flex:none;white-space:nowrap}
+  .bar .t{flex:1;height:14px;border-radius:99px;background:#f4eefc;overflow:hidden}
+  .bar .t i{display:block;height:100%;border-radius:99px}
+  .bar .n{width:22px;text-align:right;font-weight:700;color:var(--muted)}
+  .wcount{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .wcount div{background:rgba(255,255,255,.7);border-radius:16px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}
+  .wcount div span{display:block;font-size:26px}.wcount div b{display:block;color:var(--ink);font-size:16px}
+  .wcount div.zero{opacity:.4}
+  .mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .mstats .card{padding:12px 8px;text-align:center}
+  .mstats b{display:block;font-family:var(--script);font-size:27px;color:#e0569a;line-height:1.1}
+  .mstats span{font-size:12.5px;color:var(--muted)}
+  .mnote{font-family:var(--hand);font-size:23px;text-align:center;color:var(--lav-d);margin:16px 4px 0}
+
+  /* tasks */
+  .addtask{padding:14px;display:flex;flex-direction:column;gap:10px}
+  .field{width:100%;background:rgba(255,255,255,.9);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;outline:none}
+  .field:focus{border-color:var(--lav)}
+  .row{display:flex;gap:10px;align-items:center}
+  .seg{display:flex;gap:6px;margin:14px 0 4px}
+  .seg button{border:0;background:rgba(255,255,255,.7);padding:7px 15px;border-radius:99px;cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+  .seg button.on{background:var(--lav-s);color:var(--lav-d)}
+  .task{display:flex;align-items:center;gap:12px;padding:13px 15px}
+  .task .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--lav);background:#fff;flex:none;cursor:pointer;display:grid;place-items:center;font-size:15px}
+  .task.done .ck{background:linear-gradient(135deg,var(--lav),var(--sky));border-color:transparent;color:#fff}
+  .task .tx{flex:1;min-width:0;word-wrap:break-word}
+  .task.done .tx{text-decoration:line-through;text-decoration-color:var(--rose-d);color:var(--muted)}
+  .due{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--sky-s);color:var(--sky-d);white-space:nowrap;font-weight:700}
+  .due.late{background:#ffe4ea;color:#d0607a}
+  .x{border:0;background:none;color:#c2b9d8;font-size:22px;cursor:pointer;line-height:1;padding:0 4px}
+
+  /* settings */
+  .form{display:flex;flex-direction:column;gap:12px;padding:18px}
+  label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:6px}
+  label span{font-weight:500;color:var(--muted);font-size:13px}
+  .help{padding:16px 18px;font-size:14.5px;margin-top:14px}
+  .help ol{margin:6px 0 0;padding-left:20px}.help li{margin:5px 0}
+  .msg{padding:10px 14px;border-radius:14px;font-size:14px}
+  .msg.ok{background:#e4f7ec;color:#2e7a52}.msg.err{background:#ffe8ee;color:#b24a64}.msg.info{background:var(--lav-s);color:var(--lav-d)}
+  .muted{color:var(--muted);font-size:14px}
+
+  /* bottom nav */
+  nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;
+    display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(255,255,255,.88);box-shadow:var(--shadow);backdrop-filter:blur(12px);border:1px solid #fff}
+  nav button{border:0;background:none;border-radius:999px;padding:9px 14px;white-space:nowrap;cursor:pointer;color:var(--muted);font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px}
+  nav button em{font-style:normal;font-size:19px}
+  nav button.on{background:linear-gradient(135deg,var(--lav-s),var(--sky-s));color:var(--lav-d)}
+  @media (max-width:380px){ nav button span{display:none} nav button{padding:10px 16px} }
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);
+    padding:10px 18px;border-radius:999px;font-size:14.5px;font-weight:600;box-shadow:var(--shadow);opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .petal{position:fixed;top:-40px;z-index:20;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.96);opacity:.4}100%{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- watercolour flower art -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.1"/>
+    </filter>
+    <radialGradient id="ctr"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f3b941" stop-opacity=".7"/></radialGradient>
+    <symbol id="flower" viewBox="-100 -100 200 200">
+      <g filter="url(#wc)" fill="currentColor">
+        <ellipse rx="30" ry="56" cy="-48" opacity=".42"/>
+        <ellipse rx="30" ry="56" cy="-48" opacity=".42" transform="rotate(72)"/>
+        <ellipse rx="30" ry="56" cy="-48" opacity=".42" transform="rotate(144)"/>
+        <ellipse rx="30" ry="56" cy="-48" opacity=".42" transform="rotate(216)"/>
+        <ellipse rx="30" ry="56" cy="-48" opacity=".42" transform="rotate(288)"/>
+        <ellipse rx="16" ry="34" cy="-36" opacity=".25" transform="rotate(36)"/>
+        <ellipse rx="16" ry="34" cy="-36" opacity=".25" transform="rotate(180)"/>
+        <circle r="18" fill="url(#ctr)"/>
+      </g>
+    </symbol>
+    <symbol id="leaf" viewBox="-60 -20 120 40">
+      <path filter="url(#wc)" d="M-55 0 Q0 -30 55 0 Q0 30 -55 0Z" fill="#a8d8b5" opacity=".55"/>
+    </symbol>
+  </defs>
+</svg>
+<svg class="bloom tr" viewBox="0 0 300 300" aria-hidden="true">
+  <use href="#leaf" x="40" y="160" width="140" height="50" transform="rotate(-30 110 185)"/>
+  <use href="#flower" x="80" y="40" width="190" height="190" style="color:#c8b6f2"/>
+  <use href="#flower" x="10" y="150" width="120" height="120" style="color:#bfe1f7"/>
+  <use href="#flower" x="190" y="190" width="90" height="90" style="color:#ffe08a"/>
+</svg>
+<svg class="bloom bl" viewBox="0 0 300 300" aria-hidden="true">
+  <use href="#leaf" x="120" y="90" width="150" height="50" transform="rotate(25 195 115)"/>
+  <use href="#flower" x="60" y="80" width="180" height="180" style="color:#bfe1f7"/>
+  <use href="#flower" x="180" y="30" width="100" height="100" style="color:#f7c6dc"/>
+  <use href="#flower" x="20" y="20" width="90" height="90" style="color:#c8b6f2"/>
+</svg>
+<svg class="bloom ml" viewBox="0 0 200 200" aria-hidden="true">
+  <use href="#flower" x="20" y="20" width="160" height="160" style="color:#ffe08a"/>
+</svg>
+
+<div class="app">
+  <header>
+    <div class="brand">Petal Diary <small>🌸</small></div>
+    <div id="sync" class="chip" title="Tap to sync"><span class="dot"></span><span id="syncText">Not connected</span></div>
+  </header>
+
+  <!-- TODAY -->
+  <section id="v-today">
+    <div class="hello" id="hello">Hello, lovely ✿</div>
+    <div class="date" id="todayDate"></div>
+    <div id="wizard">
+      <div class="dots" id="dots"></div>
+      <div class="card q pop" id="qcard"></div>
+    </div>
+    <div id="doneView" class="hide"></div>
+  </section>
+
+  <!-- DIARY -->
+  <section id="v-diary" class="hide">
+    <h1 class="pg">My little diary 📖</h1>
+    <div class="seg" id="diaryTabs" style="margin:0 0 14px">
+      <button data-t="pages" class="on">📖 Pages</button>
+      <button data-t="month">📅 Monthly report</button>
+    </div>
+    <div id="monthView" class="hide"></div>
+    <div id="pagesView">
+    <div class="streak">
+      <div class="card"><b id="stStreak">0</b><span>day streak 🌷</span></div>
+      <div class="card"><b id="stTotal">0</b><span>pages ✍️</span></div>
+      <div class="card"><b id="stAvg">–</b><span>avg stars ⭐</span></div>
+    </div>
+    <div id="diaryList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ENTRY DETAIL -->
+  <section id="v-entry" class="hide">
+    <div class="row" style="margin:14px 0 14px">
+      <button class="btn soft" id="entryBack">← Back</button>
+      <div style="flex:1"></div>
+      <button class="btn soft" id="entryEdit">✏️ Edit</button>
+      <button class="btn warn" id="entryDel">Delete</button>
+    </div>
+    <div id="entryFull"></div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="v-tasks" class="hide">
+    <h1 class="pg">Little to-dos ✨</h1>
+    <form id="taskForm" class="card addtask">
+      <input id="taskText" class="field" type="text" placeholder="Something to do…" autocomplete="off">
+      <div class="row">
+        <input id="taskDue" class="field" type="date" style="flex:1" aria-label="Due date (optional)">
+        <button class="btn" type="submit">Add 🌼</button>
+      </div>
+    </form>
+    <div class="seg" id="taskFilter">
+      <button data-f="active" class="on">To do</button>
+      <button data-f="done">Done 🎀</button>
+      <button data-f="all">All</button>
+    </div>
+    <div id="taskList" class="list"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" class="hide">
+    <h1 class="pg">Settings 🎀</h1>
+    <form id="setForm" class="card form">
+      <label>Your name <span>So I can greet you every day</span><input id="sName" class="field" type="text" autocomplete="off" placeholder="e.g. Nandini"></label>
+      <div style="height:4px"></div>
+      <b style="font-family:var(--script);font-size:24px;color:var(--lav-d)">Save to my GitHub</b>
+      <p class="muted" style="margin:-6px 0 2px">Your diary is saved in <b>your own private repository</b>. Your token stays only on this device and only talks to GitHub.</p>
+      <label>GitHub username <input id="sOwner" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. CanvasBytes08"></label>
+      <label>Private repository name <input id="sRepo" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. my-diary"></label>
+      <label>Branch <span>Leave as main</span><input id="sBranch" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="main"></label>
+      <label>Access token <span>Fine-grained token for this one repo</span><input id="sToken" class="field" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <div id="setMsg" class="msg hide"></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" type="submit" id="connectBtn">Save & connect 💜</button>
+        <button class="btn soft" type="button" id="syncBtn">Sync now</button>
+        <button class="btn soft" type="button" id="exportBtn">Backup</button>
+      </div>
+    </form>
+    <div class="card help">
+      <b>How to get a token 🔑</b>
+      <ol>
+        <li>On github.com, create a <b>Private</b> repository (tick “Add a README”).</li>
+        <li>Open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+        <li>Repository access: <b>Only select repositories</b> → choose your diary repo.</li>
+        <li>Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Generate, copy and paste it above. Never send it in a chat or message.</li>
+      </ol>
+    </div>
+    <div class="card help">
+      <b>Using someone else's phone or laptop?</b>
+      <p class="muted" style="margin:4px 0 10px">This removes your token and diary from this browser only. Everything stays safe on GitHub.</p>
+      <button class="btn warn" type="button" id="logoutBtn">Remove from this device</button>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button data-v="today" class="on"><em>🌸</em><span>Today</span></button>
+  <button data-v="diary"><em>📖</em><span>Diary</span></button>
+  <button data-v="tasks"><em>✅</em><span>To-dos</span></button>
+  <button data-v="settings"><em>🎀</em><span>Me</span></button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const LS = {
+    get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } },
+    set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} },
+    del(k){ try{ localStorage.removeItem(k); }catch{} }
+  };
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  const now = () => new Date().toISOString();
+  const pad = n => String(n).padStart(2,"0");
+  const ymd = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseYmd = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+
+  // ---------- content ----------
+  const STAR_LABELS = ["", "A rough day 🥺", "Just meh 😕", "Pretty okay 🙂", "A good day 😊", "Magical day ✨"];
+  const WEATHER = [
+    ["sunny","☀️","Sunny"],["partly","🌤️","Bit sunny"],["cloudy","☁️","Cloudy"],["rainy","🌧️","Rainy"],
+    ["stormy","⛈️","Stormy"],["windy","🌬️","Windy"],["foggy","🌫️","Foggy"],["cold","❄️","Cold"]
+  ];
+  const STICKERS = ["🌸","🌷","🌼","🦋","✨","🌈","🍓","🧸","🎀","💌","🍵","🌙","⭐","☁️","🐰","🐱","🍰","🎧","📚","💜","🌻","🍒","🫧","🕊️"];
+  const PROMPTS = [
+    "Something that made you smile today 😊","What are you grateful for today? 💛","Something you loved doing today 🎨",
+    "A tiny moment you want to remember 📸","Who made your day a little better? 🫶","What did you learn today? 📚",
+    "One kind thing you did for yourself 🛁","A song that matched your mood 🎧","What are you looking forward to? 🌅",
+    "Your cosiest moment today ☕","Something yummy you ate 🍓","What would you tell this morning's you? 💌",
+    "A little worry you can let go of 🎈","Something pretty you noticed 🌸","What made you feel proud? 🏅",
+    "If today was a colour, what would it be? 🎨","A dream or wish on your mind 🌙","Something you did better than yesterday 🌱",
+    "Who do you want to thank? 💐","What do you want more of tomorrow? ✨","A funny thing that happened 😂"
+  ];
+  const promptFor = date => { const d=parseYmd(date); const start=new Date(d.getFullYear(),0,0); return PROMPTS[Math.floor((d-start)/864e5) % PROMPTS.length]; };
+
+  // ---------- state ----------
+  const FILES = { journal:"data/journal.json", tasks:"data/tasks.json" };
+  let cfg = LS.get("pd_cfg", { owner:"", repo:"", branch:"main", token:"" });
+  let me = LS.get("pd_me", { name:"" });
+  let data = { journal: LS.get("pd_journal", []), tasks: LS.get("pd_tasks", []) };
+  let shas = LS.get("pd_shas", { journal:null, tasks:null });
+  let view = "today", taskFilter = "active", openId = null;
+  let wiz = { id:null, step:0 };
+
+  const persist = () => { LS.set("pd_journal",data.journal); LS.set("pd_tasks",data.tasks); LS.set("pd_shas",shas); };
+  const connected = () => cfg.owner && cfg.repo && cfg.token;
+  const live = list => list.filter(x => !x.deleted);
+  const entryFor = date => data.journal.find(e => e.id === date && !e.deleted);
+
+  // ---------- GitHub sync ----------
+  function b64enc(str){ const b=new TextEncoder().encode(str); let s=""; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); }
+  function b64dec(b64){ const bin=atob(String(b64).replace(/\s/g,"")); return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))); }
+  async function gh(path, opts={}){
+    const res = await fetch("https://api.github.com"+path, { ...opts, cache:"no-store",
+      headers:{ "Accept":"application/vnd.github+json","Authorization":"Bearer "+cfg.token,"X-GitHub-Api-Version":"2022-11-28",
+        ...(opts.body?{"Content-Type":"application/json"}:{}) } });
+    let body=null; try{ body=await res.json(); }catch{}
+    return { status:res.status, ok:res.ok, body };
+  }
+  const repoPath = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+  function apiErr(r){
+    const m = r.body && r.body.message ? r.body.message : "";
+    if (r.status===401) return new Error("Your token is wrong or has expired.");
+    if (r.status===403) return new Error("The token needs Contents: Read and write. "+m);
+    if (r.status===404) return new Error("Can't find that repository or branch (or the token can't see it).");
+    return new Error(`GitHub said ${r.status}. ${m}`);
+  }
+  async function pullFile(kind){
+    const r = await gh(`${repoPath()}/contents/${FILES[kind]}?ref=${encodeURIComponent(cfg.branch)}`);
+    if (r.status===404) return { items:[], sha:null };
+    if (!r.ok) throw apiErr(r);
+    let items=[]; try{ items = JSON.parse(b64dec(r.body.content||"")).items || []; }catch{}
+    return { items, sha:r.body.sha };
+  }
+  async function pushFile(kind){
+    const body = { message:`🌸 ${kind} update ${new Date().toLocaleString()}`,
+      content: b64enc(JSON.stringify({ app:"Petal Diary", version:1, updatedAt:now(), items:data[kind] }, null, 2)), branch:cfg.branch };
+    if (shas[kind]) body.sha = shas[kind];
+    return gh(`${repoPath()}/contents/${FILES[kind]}`, { method:"PUT", body:JSON.stringify(body) });
+  }
+  function merge(a,b){ const m=new Map(); for(const it of [...a,...b]){ const c=m.get(it.id); if(!c || (it.updatedAt||"")>(c.updatedAt||"")) m.set(it.id,it); } return [...m.values()]; }
+  const norm = l => JSON.stringify([...l].sort((x,y)=>x.id<y.id?-1:1));
+  async function syncKind(kind){
+    const remote = await pullFile(kind);
+    data[kind] = merge(remote.items, data[kind]); shas[kind] = remote.sha;
+    if (norm(data[kind]) !== norm(remote.items)) {
+      let r = await pushFile(kind);
+      if (r.status===409 || r.status===422) { const again=await pullFile(kind); data[kind]=merge(again.items,data[kind]); shas[kind]=again.sha; r=await pushFile(kind); }
+      if (!r.ok) throw apiErr(r);
+      shas[kind] = r.body.content.sha;
+    }
+  }
+  let syncing=false, again=false, timer=null;
+  const scheduleSync = () => { clearTimeout(timer); timer=setTimeout(syncAll, 1200); };
+  async function syncAll(){
+    if (!connected()) { setStatus("idle"); return; }
+    if (!navigator.onLine) { setStatus("offline"); return; }
+    if (syncing) { again=true; return; }
+    syncing=true; setStatus("busy");
+    try { await syncKind("journal"); await syncKind("tasks"); persist(); setStatus("ok"); if (view!=="today" || !isTyping()) render(); }
+    catch(e){ persist(); setStatus("err", e.message); }
+    finally { syncing=false; if (again){ again=false; syncAll(); } }
+  }
+  const isTyping = () => document.activeElement && document.activeElement.tagName === "TEXTAREA";
+  function setStatus(s, detail){
+    $("#sync").className = "chip " + ({ok:"ok",busy:"busy",err:"err"}[s]||"");
+    $("#syncText").textContent = {idle:"Not connected",busy:"Saving…",ok:"Saved 💜",offline:"Offline · on device",err:"Sync problem"}[s];
+    $("#sync").title = detail || "Tap to sync";
+    if (s==="err" && detail) toast(detail);
+  }
+  const changed = kind => { persist(); scheduleSync(); };
+
+  // ---------- greeting ----------
+  function greet(){
+    const h = new Date().getHours(), n = me.name ? me.name : "lovely";
+    const g = h<5 ? ["Still awake,", "🌙"] : h<12 ? ["Good morning,", "☀️"] : h<17 ? ["Good afternoon,", "🌼"] : h<21 ? ["Good evening,", "🌷"] : ["Sweet night,", "🌙"];
+    $("#hello").textContent = `${g[0]} ${n} ${g[1]}`;
+    $("#todayDate").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  }
+
+  // ---------- check-in wizard ----------
+  const STEPS = ["stars","weather","thought","win","prompt","stickers"];
+  function getOrCreate(date){
+    let e = data.journal.find(x => x.id===date);
+    if (!e || e.deleted) {
+      const t = now();
+      e = { id:date, date, stars:0, weather:"", thought:"", win:"", prompt:promptFor(date), answer:"", stickers:[], done:false, createdAt:t, updatedAt:t };
+      data.journal = data.journal.filter(x => x.id!==date); data.journal.push(e);
+    }
+    return e;
+  }
+  const touch = e => { e.updatedAt = now(); changed("journal"); };
+
+  function renderWizard(animate=true){
+    const e = getOrCreate(wiz.id), step = STEPS[wiz.step], c = $("#qcard");
+    $("#dots").innerHTML = STEPS.map((_,i)=>`<i class="${i===wiz.step?"on":""}"></i>`).join("");
+    const isToday = wiz.id === ymd();
+    const when = isToday ? "today" : "that day";
+    let html = "";
+    if (step==="stars") html = `
+      <span class="tag">Question 1</span>
+      <h2>How was your day?</h2><p class="sub">Tap the stars, no need to write anything</p>
+      <div class="stars">${[1,2,3,4,5].map(n=>`<button data-s="${n}" class="${n<=e.stars?"on":""}" aria-label="${n} stars">⭐</button>`).join("")}</div>
+      <div class="starlabel">${STAR_LABELS[e.stars]||""}</div>`;
+    if (step==="weather") html = `
+      <span class="tag">Question 2</span>
+      <h2>What's the weather like?</h2><p class="sub">Just tap one</p>
+      <div class="weather">${WEATHER.map(([k,i,l])=>`<button data-w="${k}" class="${e.weather===k?"on":""}"><span>${i}</span>${l}</button>`).join("")}</div>`;
+    if (step==="thought") html = `
+      <span class="tag">Question 3</span>
+      <h2>What's on your mind ${when}? 💭</h2><p class="sub">One word or a thousand, it's all yours</p>
+      <textarea class="write" data-f="thought" placeholder="today I feel…">${esc(e.thought)}</textarea>`;
+    if (step==="win") html = `
+      <span class="tag">Question 4</span>
+      <h2>Biggest win ${isToday ? "today" : "that day"} 🏆</h2><p class="sub">Big or tiny, it counts</p>
+      <textarea class="write" data-f="win" placeholder="I'm proud that…">${esc(e.win)}</textarea>`;
+    if (step==="prompt") html = `
+      <span class="tag">Little question of the day</span>
+      <h2>${esc(e.prompt || promptFor(e.id))}</h2><p class="sub">A new one every day</p>
+      <textarea class="write" data-f="answer" placeholder="write here…">${esc(e.answer)}</textarea>`;
+    if (step==="stickers") html = `
+      <span class="tag">Last one</span>
+      <h2>Decorate your page 🎀</h2><p class="sub">Pick up to 5 stickers</p>
+      <div class="stickergrid">${STICKERS.map(s=>`<button data-k="${s}" class="${e.stickers.includes(s)?"on":""}">${s}</button>`).join("")}</div>`;
+    const last = wiz.step===STEPS.length-1;
+    html += `<div style="flex:1"></div><div class="nav">
+      ${wiz.step>0?`<button class="btn soft" data-act="back">←</button>`:""}
+      <button class="btn grow" data-act="${last?"finish":"next"}">${last?"Save my day 🌸":"Next →"}</button></div>
+      ${["thought","win","prompt"].includes(step)?`<button class="skip" data-act="next">skip for now</button>`:""}`;
+    c.innerHTML = html;
+    if (animate){ c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
+  }
+
+  $("#qcard").addEventListener("click", ev => {
+    const e = getOrCreate(wiz.id), b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.s){ e.stars=+b.dataset.s; touch(e); renderWizard(false); setTimeout(()=>{ if(STEPS[wiz.step]==="stars"){ wiz.step++; renderWizard(); } },450); }
+    else if (b.dataset.w){ e.weather=b.dataset.w; touch(e); renderWizard(false); setTimeout(()=>{ if(STEPS[wiz.step]==="weather"){ wiz.step++; renderWizard(); } },350); }
+    else if (b.dataset.k){
+      const k=b.dataset.k;
+      if (e.stickers.includes(k)) e.stickers=e.stickers.filter(x=>x!==k);
+      else if (e.stickers.length<5) e.stickers.push(k); else { toast("5 stickers max 🎀"); return; }
+      touch(e); renderWizard(false);
+    }
+    else if (b.dataset.act==="next"){ wiz.step=Math.min(wiz.step+1,STEPS.length-1); renderWizard(); }
+    else if (b.dataset.act==="back"){ wiz.step=Math.max(wiz.step-1,0); renderWizard(); }
+    else if (b.dataset.act==="finish"){
+      e.done=true; touch(e); petals();
+      toast(wiz.id===ymd() ? "Today is saved 🌸" : "Page saved 🌸");
+      const editedPast = wiz.id!==ymd(); const id=wiz.id; wiz={id:ymd(),step:0};
+      if (editedPast){ openEntry(id); } else show("today");
+    }
+  });
+  $("#qcard").addEventListener("input", ev => {
+    const f = ev.target.dataset.f; if (!f) return;
+    const e = getOrCreate(wiz.id); e[f] = ev.target.value; touch(e);
+  });
+
+  // ---------- entry cards ----------
+  const wIcon = k => (WEATHER.find(w=>w[0]===k)||[,""])[1];
+  const starStr = n => n ? "⭐".repeat(n) + `<span style="opacity:.25">${"⭐".repeat(5-n)}</span>` : "";
+  const STK_POS = [["right:16px;bottom:8px","-12"],["right:58px;bottom:4px","10"],["right:100px;bottom:10px","-6"],["right:142px;bottom:4px","14"],["right:184px;bottom:9px","-14"]];
+  function entryCard(e, mini){
+    const d = parseYmd(e.id);
+    const bits = [];
+    if (e.thought) bits.push(`<div class="lbl">My thought 💭</div><div class="txt">${esc(e.thought)}</div>`);
+    if (e.win) bits.push(`<div class="lbl">Biggest win 🏆</div><div class="txt">${esc(e.win)}</div>`);
+    if (e.answer) bits.push(`<div class="lbl">${esc(e.prompt||"")}</div><div class="txt">${esc(e.answer)}</div>`);
+    const shown = mini ? bits.slice(0,1) : bits;
+    return `<div class="card entry ${mini?"mini":""}" data-id="${esc(e.id)}" style="padding-bottom:${e.stickers.length?62:18}px">
+      <div class="tape"></div>
+      <div class="top"><div><div class="d">${d.toLocaleDateString(undefined,{day:"numeric",month:"long"})}</div>
+        <div class="wk">${d.toLocaleDateString(undefined,{weekday:"long"})}, ${d.getFullYear()}</div></div>
+        <div class="w">${wIcon(e.weather)}</div></div>
+      <div class="s">${starStr(e.stars)}${e.stars?` <span style="font-family:var(--hand);font-size:20px;color:var(--lav-d)">${STAR_LABELS[e.stars].replace(/ \S+$/,"")}</span>`:""}</div>
+      ${shown.join("") || `<div class="txt" style="color:var(--muted)">just stars & weather today ✿</div>`}
+      ${e.stickers.map((s,i)=>`<span class="stk" style="${STK_POS[i][0]};transform:rotate(${STK_POS[i][1]}deg)">${s}</span>`).join("")}
+    </div>`;
+  }
+
+  function renderToday(){
+    greet();
+    const e = entryFor(ymd());
+    const done = e && e.done && wiz.step===0 && !wiz.editing;
+    $("#wizard").classList.toggle("hide", !!done);
+    $("#doneView").classList.toggle("hide", !done);
+    if (done){
+      $("#doneView").innerHTML = `
+        <div class="card" style="padding:18px 20px;text-align:center;margin-bottom:16px">
+          <div style="font-size:38px">🌸</div>
+          <div style="font-family:var(--script);font-size:28px;font-weight:700">You journaled today!</div>
+          <div class="muted">${streak()>1?`That's ${streak()} day streak 🌷`:"See you tomorrow, lovely 💜"}</div>
+        </div>
+        ${entryCard(e,false)}
+        <div class="row" style="margin-top:14px"><button class="btn soft grow" id="editToday">✏️ Edit today</button></div>`;
+      $("#editToday").onclick = () => { wiz={id:ymd(),step:0,editing:true}; renderToday(); renderWizard(); };
+    } else {
+      if (wiz.id!==ymd() && !wiz.editing) wiz={id:ymd(),step:0};
+      renderWizard(false);
+    }
+  }
+
+  function streak(){
+    const set = new Set(live(data.journal).filter(e=>e.done).map(e=>e.id));
+    let d = new Date(); if (!set.has(ymd(d))) d.setDate(d.getDate()-1);
+    let n=0; while (set.has(ymd(d))) { n++; d.setDate(d.getDate()-1); }
+    return n;
+  }
+  function renderDiary(){
+    if (diaryTab==="month") { renderMonth(); return; }
+    const list = live(data.journal).filter(e=>e.done || e.stars || e.thought).sort((a,b)=>a.id<b.id?1:-1);
+    $("#stStreak").textContent = streak();
+    $("#stTotal").textContent = list.length;
+    const rated = list.filter(e=>e.stars); $("#stAvg").textContent = rated.length ? (rated.reduce((s,e)=>s+e.stars,0)/rated.length).toFixed(1) : "–";
+    $("#diaryList").innerHTML = list.length ? list.map(e=>entryCard(e,true)).join("")
+      : `<div class="empty"><div class="e">📖</div><b>Your diary is waiting</b>Answer today's questions and your first page appears here.</div>`;
+  }
+  // ---------- monthly report ----------
+  let diaryTab = "pages";
+  let month = (() => { const d=new Date(); return { y:d.getFullYear(), m:d.getMonth() }; })();
+  const PINKS = { 5:"#e0569a", 4:"#ec86b5", 3:"#f5b3d1", 2:"#fad3e4", 1:"#fde9f1" };
+  function setDiaryTab(t){
+    diaryTab=t; $$("#diaryTabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+    $("#pagesView").classList.toggle("hide",t!=="pages"); $("#monthView").classList.toggle("hide",t!=="month");
+    renderDiary();
+  }
+  $("#diaryTabs").onclick = ev => { const b=ev.target.closest("button"); if (b) setDiaryTab(b.dataset.t); };
+  function renderMonth(){
+    const { y, m } = month, first = new Date(y,m,1), days = new Date(y,m+1,0).getDate();
+    const nowD = new Date(), isCurrent = y===nowD.getFullYear() && m===nowD.getMonth();
+    const prefix = `${y}-${pad(m+1)}-`;
+    const entries = live(data.journal).filter(e => e.id.startsWith(prefix) && (e.done || e.stars || e.weather));
+    const byDay = Object.fromEntries(entries.map(e => [e.id, e]));
+    const offset = (first.getDay()+6)%7; // week starts Monday
+    let cells = ["M","T","W","T","F","S","S"].map(d=>`<div class="wd">${d}</div>`).join("");
+    for (let i=0;i<offset;i++) cells += `<div></div>`;
+    for (let d=1; d<=days; d++){
+      const id = prefix+pad(d), e = byDay[id];
+      const cls = ["day"]; if (e){ cls.push("has","s"+(e.stars||0)); } if (id===ymd()) cls.push("today");
+      cells += `<div class="${cls.join(" ")}" ${e?`data-id="${id}"`:""}><span>${d}</span><span class="wi">${e ? wIcon(e.weather) : ""}</span></div>`;
+    }
+    const rated = entries.filter(e=>e.stars);
+    const avg = rated.length ? (rated.reduce((s,e)=>s+e.stars,0)/rated.length) : 0;
+    const maxStar = Math.max(1, ...[1,2,3,4,5].map(n=>rated.filter(e=>e.stars===n).length));
+    const starBars = [5,4,3,2,1].map(n => { const c=rated.filter(e=>e.stars===n).length;
+      return `<div class="bar"><span class="l">${"⭐".repeat(n)}</span><span class="t"><i style="width:${c/maxStar*100}%;background:${PINKS[n]}"></i></span><span class="n">${c}</span></div>`; }).join("");
+    const wc = WEATHER.map(([k,i,l]) => { const c=entries.filter(e=>e.weather===k).length;
+      return `<div class="${c?"":"zero"}"><span>${i}</span><b>${c}</b>${l}</div>`; }).join("");
+    const topW = WEATHER.map(([k,i,l])=>[l,i,entries.filter(e=>e.weather===k).length]).sort((a,b)=>b[2]-a[2])[0];
+    const sticks = {}; entries.forEach(e => (e.stickers||[]).forEach(s => sticks[s]=(sticks[s]||0)+1));
+    const fav = Object.entries(sticks).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]).join(" ");
+    const great = rated.filter(e=>e.stars>=4).length;
+    const note = !entries.length ? (isCurrent ? "Your month is a blank page — fill it with little moments 🌸" : "No pages this month ☁️")
+      : avg>=4 ? "What a lovely month you're having 💖" : avg>=3 ? "A sweet, steady month 🌷" : "Some hard days — be gentle with yourself 🫶";
+    $("#monthView").innerHTML = `
+      <div class="card">
+        <div class="mhead"><button id="mPrev" aria-label="Previous month">‹</button>
+          <b>${first.toLocaleDateString(undefined,{month:"long"})} <span style="font-size:22px;color:var(--muted)">${y}</span></b>
+          <button id="mNext" aria-label="Next month" ${isCurrent?"disabled":""}>›</button></div>
+        <div class="cal">${cells}</div>
+        <div class="legend">tough <i style="background:${PINKS[1]}"></i><i style="background:${PINKS[2]}"></i><i style="background:${PINKS[3]}"></i><i style="background:${PINKS[4]}"></i><i style="background:${PINKS[5]}"></i> magical</div>
+      </div>
+      <div class="mstats">
+        <div class="card"><b>${entries.length}</b><span>days written ✍️</span></div>
+        <div class="card"><b>${rated.length?avg.toFixed(1):"–"}</b><span>avg stars ⭐</span></div>
+        <div class="card"><b>${great}</b><span>happy days 💖</span></div>
+      </div>
+      <div class="card msec"><h3>How my days went ⭐</h3>${starBars}</div>
+      <div class="card msec"><h3>Weather this month ${topW && topW[2] ? topW[1] : "🌤️"}</h3><div class="wcount">${wc}</div>
+        ${topW && topW[2] ? `<p class="muted" style="margin:10px 0 0;text-align:center">Mostly <b>${topW[0].toLowerCase()}</b> days</p>` : ""}</div>
+      ${fav ? `<div class="card msec"><h3>Favourite stickers 🎀</h3><div style="font-size:32px;letter-spacing:6px;text-align:center">${fav}</div></div>` : ""}
+      <div class="mnote">${note}</div>`;
+    $("#mPrev").onclick = () => { month = m===0 ? {y:y-1,m:11} : {y, m:m-1}; renderMonth(); };
+    $("#mNext").onclick = () => { if (!isCurrent){ month = m===11 ? {y:y+1,m:0} : {y, m:m+1}; renderMonth(); } };
+    $$("#monthView .day.has").forEach(c => c.onclick = () => openEntry(c.dataset.id));
+  }
+
+  $("#diaryList").onclick = ev => { const c=ev.target.closest(".entry"); if (c) openEntry(c.dataset.id); };
+  function openEntry(id){ openId=id; show("entry"); }
+  function renderEntry(){ const e=entryFor(openId); $("#entryFull").innerHTML = e ? entryCard(e,false) : ""; }
+  $("#entryBack").onclick = () => show("diary");
+  $("#entryEdit").onclick = () => { wiz={id:openId,step:0,editing:true}; show("today"); $("#wizard").classList.remove("hide"); $("#doneView").classList.add("hide"); renderWizard(); };
+  $("#entryDel").onclick = () => {
+    if (!confirm("Delete this diary page?")) return;
+    const e = data.journal.find(x=>x.id===openId);
+    if (e){ Object.assign(e,{deleted:true,thought:"",win:"",answer:"",stickers:[],stars:0,weather:""}); touch(e); }
+    toast("Page deleted"); show("diary");
+  };
+
+  // ---------- tasks ----------
+  function renderTasks(){
+    const today = ymd(); let list = live(data.tasks);
+    if (taskFilter==="active") list=list.filter(t=>!t.done);
+    if (taskFilter==="done") list=list.filter(t=>t.done);
+    list.sort((a,b)=>(a.done-b.done) || ((a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:(a.createdAt<b.createdAt?1:-1)));
+    $("#taskList").innerHTML = list.length ? list.map(t=>{
+      const late = t.due && !t.done && t.due<today;
+      const dt = t.due ? parseYmd(t.due).toLocaleDateString(undefined,{day:"numeric",month:"short"}) : "";
+      return `<div class="card task ${t.done?"done":""}" data-id="${esc(t.id)}">
+        <button class="ck" aria-label="Mark done">${t.done?"✓":""}</button>
+        <div class="tx">${esc(t.text)}</div>
+        ${t.due?`<span class="due ${late?"late":""}">${late?"late · ":""}${esc(dt)}</span>`:""}
+        <button class="x" aria-label="Delete">×</button></div>`;
+    }).join("") : `<div class="empty"><div class="e">${taskFilter==="done"?"🎀":"☁️"}</div><b>${taskFilter==="done"?"Nothing ticked yet":"All clear!"}</b>${taskFilter==="done"?"Finished to-dos land here.":"Enjoy your me-time 🍵"}</div>`;
+  }
+  $("#taskForm").onsubmit = ev => {
+    ev.preventDefault(); const text=$("#taskText").value.trim(); if(!text) return;
+    const t=now(); data.tasks.push({id:uid(),text,due:$("#taskDue").value||"",done:false,createdAt:t,updatedAt:t});
+    $("#taskText").value=""; $("#taskDue").value=""; if(taskFilter==="done") setFilter("active");
+    changed("tasks"); renderTasks();
+  };
+  $("#taskList").onclick = ev => {
+    const row=ev.target.closest(".task"); if(!row) return; const t=data.tasks.find(x=>x.id===row.dataset.id); if(!t) return;
+    if (ev.target.closest(".ck")){ t.done=!t.done; t.updatedAt=now(); if(t.done){ petals(8); toast("Yay, done! 🎉"); } changed("tasks"); renderTasks(); }
+    else if (ev.target.closest(".x")){ t.deleted=true; t.updatedAt=now(); changed("tasks"); renderTasks(); toast("Removed"); }
+  };
+  function setFilter(f){ taskFilter=f; $$("#taskFilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); renderTasks(); }
+  $("#taskFilter").onclick = ev => { const b=ev.target.closest("button"); if(b) setFilter(b.dataset.f); };
+
+  // ---------- settings ----------
+  function fillSettings(){
+    $("#sName").value=me.name||""; $("#sOwner").value=cfg.owner; $("#sRepo").value=cfg.repo; $("#sBranch").value=cfg.branch||"main";
+    $("#sToken").value = cfg.token ? "••••••••••••" : "";
+  }
+  const setMsg = (k,t) => { const m=$("#setMsg"); m.className="msg "+k; m.innerHTML=t; };
+  $("#setForm").onsubmit = async ev => {
+    ev.preventDefault();
+    me.name = $("#sName").value.trim(); LS.set("pd_me", me);
+    const tok = $("#sToken").value.trim();
+    const next = { owner:$("#sOwner").value.trim().replace(/^@/,""),
+      repo:$("#sRepo").value.trim().replace(/^.*github\.com\/[^/]+\//,"").replace(/\.git$/,"").replace(/\/$/,""),
+      branch:$("#sBranch").value.trim()||"main", token: tok && !tok.startsWith("•") ? tok : cfg.token };
+    if (!next.owner && !next.repo && !next.token){ setMsg("ok","Saved your name 💜"); return; }
+    if (!next.owner || !next.repo || !next.token){ setMsg("err","Please fill in username, repository and token."); return; }
+    const prev=cfg; cfg=next;
+    if (prev.owner!==next.owner || prev.repo!==next.repo || prev.branch!==next.branch) shas={journal:null,tasks:null};
+    $("#connectBtn").disabled=true; setMsg("info","Checking with GitHub…");
+    try{
+      const r = await gh(repoPath()); if(!r.ok) throw apiErr(r);
+      if (r.body.permissions && !r.body.permissions.push) throw new Error("This token can read but not save. Give it Contents: Read and write.");
+      LS.set("pd_cfg", cfg);
+      setMsg(r.body.private?"ok":"err", `Connected to <b>${esc(r.body.full_name)}</b> 🌸` +
+        (r.body.private ? "" : "<br><b>Careful:</b> this repo is <b>public</b>, so anyone could read your diary. Make it private in the repo's Settings."));
+      fillSettings(); await syncAll();
+    } catch(err){ cfg=prev; setMsg("err", esc(err.message)); }
+    finally{ $("#connectBtn").disabled=false; }
+  };
+  $("#syncBtn").onclick = () => connected() ? syncAll() : setMsg("err","Connect first 💜");
+  $("#sync").onclick = () => connected() ? syncAll() : show("settings");
+  $("#exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify({exportedAt:now(), journal:live(data.journal), tasks:live(data.tasks)},null,2)],{type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`petal-diary-backup-${ymd()}.json`; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $("#logoutBtn").onclick = async () => {
+    if (connected() && navigator.onLine) await syncAll();
+    if (!confirm("Remove your diary and token from this device? (It stays safe on GitHub.)")) return;
+    ["pd_cfg","pd_journal","pd_tasks","pd_shas","pd_me"].forEach(LS.del);
+    cfg={owner:"",repo:"",branch:"main",token:""}; me={name:""}; data={journal:[],tasks:[]}; shas={journal:null,tasks:null};
+    fillSettings(); setMsg("ok","Removed from this device."); setStatus("idle");
+  };
+
+  // ---------- views ----------
+  function show(v){
+    view=v;
+    ["today","diary","entry","tasks","settings"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+    $$("nav button").forEach(b=>b.classList.toggle("on", b.dataset.v === (v==="entry"?"diary":v)));
+    if (v!=="today" && wiz.editing && wiz.step===0 && !$("#v-today").contains(document.activeElement)) {}
+    render(); window.scrollTo(0,0);
+  }
+  function render(){
+    if (view==="today") renderToday();
+    if (view==="diary") renderDiary();
+    if (view==="entry") renderEntry();
+    if (view==="tasks") renderTasks();
+    if (view==="settings") fillSettings();
+  }
+  $$("nav button").forEach(b => b.onclick = () => {
+    if (b.dataset.v==="today") { const e=entryFor(ymd()); wiz = (e&&e.done) ? {id:ymd(),step:0} : {id:ymd(),step:wiz.id===ymd()?wiz.step:0}; }
+    show(b.dataset.v);
+  });
+
+  // ---------- sparkle ----------
+  let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2200); }
+  function petals(n=22){
+    const pool=["🌸","🌷","✨","💜","🌼","🦋"];
+    for (let i=0;i<n;i++){
+      const p=document.createElement("span"); p.className="petal"; p.textContent=pool[i%pool.length];
+      p.style.left=Math.random()*100+"vw"; p.style.fontSize=(16+Math.random()*18)+"px";
+      p.style.animationDuration=(2.4+Math.random()*2)+"s"; p.style.animationDelay=(Math.random()*.6)+"s";
+      document.body.appendChild(p); setTimeout(()=>p.remove(),5200);
+    }
+  }
+
+  window.addEventListener("online", syncAll);
+  window.addEventListener("offline", ()=>setStatus("offline"));
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && connected() && !isTyping()) syncAll(); });
+
+  wiz = { id:ymd(), step:0 };
+  show("today");
+  if (connected()) syncAll(); else setStatus("idle");
+})();
+</script>
+</body>
+</html>
